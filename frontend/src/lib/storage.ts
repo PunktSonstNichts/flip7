@@ -1,4 +1,5 @@
 import type { DraftRound, Game } from '../types'
+import { normalizeEntry } from './scoring'
 
 const GAMES_KEY = 'flip7.games'
 const DRAFTS_KEY = 'flip7.drafts'
@@ -15,7 +16,19 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 export function loadGames(): Record<string, Game> {
-  return readJson<Record<string, Game>>(GAMES_KEY, {})
+  const raw = readJson<Record<string, Game>>(GAMES_KEY, {})
+  return Object.fromEntries(
+    Object.entries(raw).map(([id, game]) => [
+      id,
+      {
+        ...game,
+        rounds: (game.rounds ?? []).map((round) => ({
+          ...round,
+          entries: (round.entries ?? []).map((entry) => normalizeEntry(entry)),
+        })),
+      },
+    ]),
+  )
 }
 
 export function saveGames(games: Record<string, Game>): void {
@@ -31,7 +44,21 @@ export function saveGameAccess(ids: string[]): void {
 }
 
 export function loadDrafts(): Record<string, DraftRound> {
-  return readJson<Record<string, DraftRound>>(DRAFTS_KEY, {})
+  const raw = readJson<Record<string, DraftRound>>(DRAFTS_KEY, {})
+  return Object.fromEntries(
+    Object.entries(raw).map(([id, draft]) => [
+      id,
+      {
+        ...draft,
+        entries: Object.fromEntries(
+          Object.entries(draft.entries ?? {}).map(([playerId, entry]) => [
+            playerId,
+            normalizeEntry(entry),
+          ]),
+        ),
+      },
+    ]),
+  )
 }
 
 export function saveDrafts(drafts: Record<string, DraftRound>): void {

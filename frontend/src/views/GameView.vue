@@ -105,9 +105,12 @@ const isVollFies = computed(() => gameModeOf(game.value) === 'voll-fies')
     </section>
 
     <section class="sheet scoreboard">
+      <div v-if="isVollFies" class="scoreboard-fies-header">
+        <span class="scoreboard-fies-ribbon">VOLL FIES!</span>
+        <span class="scoreboard-fies-sub">Jetzt erst recht</span>
+      </div>
       <h2 class="player-name">
         {{ game.tableName || 'Rangliste' }}
-        <span v-if="isVollFies" class="mode-badge">Voll fies</span>
       </h2>
       <p class="muted">Ziel: {{ game.targetScore }} Punkte</p>
       <div class="scoreboard-table-scroll">

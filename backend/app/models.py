@@ -58,9 +58,7 @@ class RoundEntry(Base):
     busted: Mapped[bool] = mapped_column(Boolean, default=False)
     number_cards: Mapped[str] = mapped_column(Text, default="[]")
     bonuses: Mapped[str] = mapped_column(Text, default="[]")
-    has_double: Mapped[bool] = mapped_column(Boolean, default=False)
-    maluses: Mapped[str] = mapped_column(Text, default="[]")
-    has_divide: Mapped[bool] = mapped_column(Boolean, default=False)
+    has_factor: Mapped[bool] = mapped_column(Boolean, default=False)
     computed_score: Mapped[int] = mapped_column(Integer, default=0)
 
     round: Mapped[Round] = relationship(back_populates="entries")

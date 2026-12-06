@@ -4,7 +4,6 @@ import { hasFlip7 } from '../lib/scoring'
 import {
   BONUS_CARDS,
   DEFAULT_GAME_MODE,
-  MALUS_CARDS,
   NUMBER_CARDS,
   VOLL_FIES_NUMBER_CARDS,
   type GameMode,
@@ -31,7 +30,6 @@ const availableNumberCards = computed(() =>
 )
 const selectedNumbers = computed(() => new Set(props.entry.numberCards))
 const selectedBonuses = computed(() => new Set(props.entry.bonuses))
-const selectedMaluses = computed(() => new Set(props.entry.maluses ?? []))
 const flip7 = computed(() => hasFlip7(props.entry))
 
 function setBusted(busted: boolean): void {
@@ -50,13 +48,6 @@ function toggleBonus(value: number): void {
   if (next.has(value)) next.delete(value)
   else next.add(value)
   emit('update', { bonuses: [...next] })
-}
-
-function toggleMalus(value: number): void {
-  const next = new Set(props.entry.maluses ?? [])
-  if (next.has(value)) next.delete(value)
-  else next.add(value)
-  emit('update', { maluses: [...next] })
 }
 </script>
 
@@ -110,43 +101,23 @@ function toggleMalus(value: number): void {
           <span>+15 Punkte</span>
         </div>
 
-        <template v-if="isVollFies">
-          <h3 class="section-label">Maluskarten</h3>
-          <div class="chip-grid bonus">
-            <BonusCardChip
-              v-for="value in MALUS_CARDS"
-              :key="value"
-              :label="`-${value}`"
-              variant="malus"
-              :selected="selectedMaluses.has(value)"
-              @toggle="toggleMalus(value)"
-            />
-            <BonusCardChip
-              label="÷2"
-              variant="divide"
-              :selected="Boolean(entry.hasDivide)"
-              @toggle="emit('update', { hasDivide: !entry.hasDivide })"
-            />
-          </div>
-        </template>
-        <template v-else>
-          <h3 class="section-label">Bonuskarten</h3>
-          <div class="chip-grid bonus">
-            <BonusCardChip
-              v-for="value in BONUS_CARDS"
-              :key="value"
-              :label="`+${value}`"
-              :selected="selectedBonuses.has(value)"
-              @toggle="toggleBonus(value)"
-            />
-            <BonusCardChip
-              label="×2"
-              variant="double"
-              :selected="entry.hasDouble"
-              @toggle="emit('update', { hasDouble: !entry.hasDouble })"
-            />
-          </div>
-        </template>
+        <h3 class="section-label">{{ isVollFies ? 'Maluskarten' : 'Bonuskarten' }}</h3>
+        <div class="chip-grid bonus">
+          <BonusCardChip
+            v-for="value in BONUS_CARDS"
+            :key="value"
+            :label="isVollFies ? `-${value}` : `+${value}`"
+            :variant="isVollFies ? 'malus' : 'bonus'"
+            :selected="selectedBonuses.has(value)"
+            @toggle="toggleBonus(value)"
+          />
+          <BonusCardChip
+            :label="isVollFies ? '÷2' : '×2'"
+            :variant="isVollFies ? 'divide' : 'double'"
+            :selected="entry.hasFactor"
+            @toggle="emit('update', { hasFactor: !entry.hasFactor })"
+          />
+        </div>
       </template>
 
       <div class="row-actions">

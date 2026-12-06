@@ -4,16 +4,43 @@ export function gameModeOf(game?: Pick<Game, 'mode'> | null): GameMode {
   return game?.mode ?? DEFAULT_GAME_MODE
 }
 
+export type LegacyRoundEntryInput = Omit<RoundEntry, 'hasFactor' | 'score'> & {
+  hasFactor?: boolean
+  hasDouble?: boolean
+  hasDivide?: boolean
+  maluses?: number[]
+  score?: number
+}
+
 export function emptyEntry(playerId: string): RoundEntry {
   return {
     playerId,
     busted: false,
     numberCards: [],
     bonuses: [],
-    hasDouble: false,
-    maluses: [],
-    hasDivide: false,
+    hasFactor: false,
     score: 0,
+  }
+}
+
+export function normalizeEntry(
+  entry: Omit<RoundEntry, 'score'> | RoundEntry | LegacyRoundEntryInput,
+): RoundEntry {
+  const legacy = entry as LegacyRoundEntryInput
+  const rawBonuses =
+    Array.isArray(legacy.bonuses) && legacy.bonuses.length > 0
+      ? legacy.bonuses
+      : Array.isArray(legacy.maluses)
+        ? legacy.maluses
+        : []
+
+  return {
+    playerId: legacy.playerId,
+    busted: Boolean(legacy.busted),
+    numberCards: [...new Set(legacy.numberCards ?? [])].sort((a, b) => a - b),
+    bonuses: [...new Set(rawBonuses)].sort((a, b) => a - b),
+    hasFactor: legacy.hasFactor ?? Boolean(legacy.hasDouble || legacy.hasDivide),
+    score: typeof legacy.score === 'number' ? legacy.score : 0,
   }
 }
 
@@ -22,39 +49,31 @@ export function hasFlip7(entry: Pick<RoundEntry, 'busted' | 'numberCards'>): boo
 }
 
 export function scoreEntry(
-  entry: Omit<RoundEntry, 'score'> | RoundEntry,
+  entry: Omit<RoundEntry, 'score'> | RoundEntry | LegacyRoundEntryInput,
   mode: GameMode = DEFAULT_GAME_MODE,
 ): number {
-  if (entry.busted) return 0
+  const normalized = normalizeEntry(entry)
+  if (normalized.busted) return 0
 
-  const uniqueNumbers = [...new Set(entry.numberCards)].sort((a, b) => a - b)
-  let total = uniqueNumbers.reduce((sum, value) => sum + value, 0)
+  let total = normalized.numberCards.reduce((sum, value) => sum + value, 0)
 
-  if (mode === 'voll-fies') {
-    if (entry.hasDivide) total = Math.floor(total / 2)
-    total -= (entry.maluses ?? []).reduce((sum, value) => sum + value, 0)
-    if (hasFlip7(entry)) total += FLIP7_BONUS
-    return Math.max(0, total)
+  if (normalized.hasFactor) {
+    total = mode === 'voll-fies' ? Math.floor(total / 2) : total * 2
   }
 
-  if (entry.hasDouble) total *= 2
-  total += entry.bonuses.reduce((sum, value) => sum + value, 0)
-  if (hasFlip7(entry)) total += FLIP7_BONUS
-  return total
+  const bonusSum = normalized.bonuses.reduce((sum, value) => sum + value, 0)
+  total += mode === 'voll-fies' ? -bonusSum : bonusSum
+
+  if (hasFlip7(normalized)) total += FLIP7_BONUS
+
+  return mode === 'voll-fies' ? Math.max(0, total) : total
 }
 
 export function withScore(
-  entry: Omit<RoundEntry, 'score'> | RoundEntry,
+  entry: Omit<RoundEntry, 'score'> | RoundEntry | LegacyRoundEntryInput,
   mode: GameMode = DEFAULT_GAME_MODE,
 ): RoundEntry {
-  const normalized: RoundEntry = {
-    ...entry,
-    numberCards: [...new Set(entry.numberCards)].sort((a, b) => a - b),
-    bonuses: [...new Set(entry.bonuses)].sort((a, b) => a - b),
-    maluses: [...new Set(entry.maluses ?? [])].sort((a, b) => a - b),
-    hasDivide: Boolean(entry.hasDivide),
-    score: 0,
-  }
+  const normalized = normalizeEntry(entry)
   if (normalized.busted) {
     normalized.score = 0
     return normalized

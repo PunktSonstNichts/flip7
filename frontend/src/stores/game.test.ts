@@ -194,12 +194,12 @@ describe('voll-fies game mode', () => {
     store.openRoundDraft(fiesGame.id, 'new')
     store.updateDraft(fiesGame.id, ada.id, {
       numberCards: [13, 4],
-      hasDivide: true, // floor(17 / 2) = 8
-      maluses: [2], // 8 - 2 = 6
+      hasFactor: true, // floor(17 / 2) = 8
+      bonuses: [2], // 8 - 2 = 6
     })
     store.updateDraft(fiesGame.id, ben.id, {
       numberCards: [2],
-      maluses: [10], // clamped to 0
+      bonuses: [10], // clamped to 0
     })
 
     const saved = store.saveRound(fiesGame.id)

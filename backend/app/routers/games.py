@@ -46,9 +46,7 @@ def _replace_normalized(db: Session, game: models.Game, payload: schemas.GamePay
                     busted=entry.busted,
                     number_cards=json.dumps(entry.numberCards),
                     bonuses=json.dumps(entry.bonuses),
-                    has_double=entry.hasDouble,
-                    maluses=json.dumps(entry.maluses),
-                    has_divide=entry.hasDivide,
+                    has_factor=entry.hasFactor,
                     computed_score=entry.score,
                 )
             )

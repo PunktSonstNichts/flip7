@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 GameMode = Literal["regular", "voll-fies"]
 
@@ -15,10 +15,24 @@ class RoundEntryPayload(BaseModel):
     busted: bool = False
     numberCards: list[int] = Field(default_factory=list)
     bonuses: list[int] = Field(default_factory=list)
-    hasDouble: bool = False
-    maluses: list[int] = Field(default_factory=list)
-    hasDivide: bool = False
+    hasFactor: bool = False
     score: int = 0
+
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_legacy_fields(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        migrated = dict(data)
+        bonuses = migrated.get("bonuses")
+        maluses = migrated.pop("maluses", None)
+        if not bonuses and maluses:
+            migrated["bonuses"] = maluses
+        has_double = migrated.pop("hasDouble", None)
+        has_divide = migrated.pop("hasDivide", None)
+        if "hasFactor" not in migrated:
+            migrated["hasFactor"] = bool(has_double or has_divide)
+        return migrated
 
 
 class RoundPayload(BaseModel):

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { setThemePreviewMode } from '../lib/theme'
 import { DEFAULT_GAME_MODE, DEFAULT_TARGET, type GameMode } from '../types'
 import { useGameStore } from '../stores/game'
 
@@ -11,6 +12,18 @@ const tableName = ref('')
 const targetScore = ref(DEFAULT_TARGET)
 const mode = ref<GameMode>(DEFAULT_GAME_MODE)
 const players = ref(['', '', ''])
+
+watch(
+  mode,
+  (nextMode) => {
+    setThemePreviewMode(nextMode)
+  },
+  { immediate: true },
+)
+
+onUnmounted(() => {
+  setThemePreviewMode(null)
+})
 
 const canStart = computed(
   () => players.value.filter((name) => name.trim()).length >= 2 && targetScore.value > 0,
@@ -60,23 +73,25 @@ function start(): void {
         <div class="choice mode-choice" role="radiogroup" aria-labelledby="mode-label">
           <button
             type="button"
-            class="mode-regular"
+            class="mode-option mode-regular"
             :class="{ active: mode === 'regular' }"
             :aria-checked="mode === 'regular'"
             role="radio"
             @click="mode = 'regular'"
           >
-            Regular
+            <span class="mode-option-title">Regular</span>
+            <span class="mode-option-sub">Bonuskarten · bis 12</span>
           </button>
           <button
             type="button"
-            class="mode-fies"
+            class="mode-option mode-fies"
             :class="{ active: mode === 'voll-fies' }"
             :aria-checked="mode === 'voll-fies'"
             role="radio"
             @click="mode = 'voll-fies'"
           >
-            Voll fies
+            <span class="mode-option-title">Voll fies</span>
+            <span class="mode-option-sub">Maluskarten · bis 13</span>
           </button>
         </div>
       </div>

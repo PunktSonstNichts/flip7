@@ -4,6 +4,7 @@ import {
   emptyEntry,
   gameModeOf,
   hasFlip7,
+  normalizeEntry,
   roundProjection,
   scoreEntry,
   winnersFor,
@@ -17,7 +18,7 @@ describe('scoreEntry', () => {
         ...emptyEntry('p1'),
         busted: true,
         numberCards: [12, 11, 10],
-        hasDouble: true,
+        hasFactor: true,
         bonuses: [10],
       }),
     ).toBe(0)
@@ -28,7 +29,7 @@ describe('scoreEntry', () => {
       scoreEntry({
         ...emptyEntry('p1'),
         numberCards: [1, 2, 3],
-        hasDouble: true,
+        hasFactor: true,
         bonuses: [4, 10],
       }),
     ).toBe(26)
@@ -39,7 +40,7 @@ describe('scoreEntry', () => {
       scoreEntry({
         ...emptyEntry('p1'),
         numberCards: [0, 1, 2, 3, 4, 5, 6],
-        hasDouble: true,
+        hasFactor: true,
         bonuses: [10],
       }),
     ).toBe(21 * 2 + 10 + 15)
@@ -78,14 +79,14 @@ describe('scoreEntry in voll-fies mode', () => {
     ).toBe(23)
   })
 
-  it('divides only number cards by 2 rounded down, then subtracts malus cards', () => {
+  it('divides only number cards by 2 rounded down, then subtracts bonuses', () => {
     expect(
       scoreEntry(
         {
           ...emptyEntry('p1'),
           numberCards: [13, 10], // 23 -> floor(23/2) = 11 -> 11 - 6 = 5
-          hasDivide: true,
-          maluses: [2, 4],
+          hasFactor: true,
+          bonuses: [2, 4],
         },
         'voll-fies',
       ),
@@ -98,8 +99,8 @@ describe('scoreEntry in voll-fies mode', () => {
         {
           ...emptyEntry('p1'),
           numberCards: [1, 2, 3, 4, 5, 6, 13], // sum 34 -> floor(34/2) = 17 - 10 + 15 = 22
-          hasDivide: true,
-          maluses: [10],
+          hasFactor: true,
+          bonuses: [10],
         },
         'voll-fies',
       ),
@@ -112,8 +113,8 @@ describe('scoreEntry in voll-fies mode', () => {
         {
           ...emptyEntry('p1'),
           numberCards: [3],
-          hasDivide: true, // floor(3/2) = 1
-          maluses: [6, 8], // 1 - 14 -> 0
+          hasFactor: true, // floor(3/2) = 1
+          bonuses: [6, 8], // 1 - 14 -> 0
         },
         'voll-fies',
       ),
@@ -127,15 +128,15 @@ describe('scoreEntry in voll-fies mode', () => {
           ...emptyEntry('p1'),
           busted: true,
           numberCards: [13, 12],
-          maluses: [10],
-          hasDivide: true,
+          bonuses: [10],
+          hasFactor: true,
         },
         'voll-fies',
       ),
     ).toBe(0)
   })
 
-  it('deduplicates malus cards and defaults missing game mode to regular', () => {
+  it('deduplicates bonus cards and defaults missing game mode to regular', () => {
     expect(gameModeOf(undefined)).toBe('regular')
     expect(gameModeOf({ mode: undefined })).toBe('regular')
     expect(gameModeOf({ mode: 'voll-fies' })).toBe('voll-fies')
@@ -144,11 +145,55 @@ describe('scoreEntry in voll-fies mode', () => {
         {
           ...emptyEntry('p1'),
           numberCards: [13],
-          maluses: [4, 4, 2],
+          bonuses: [4, 4, 2],
         },
         'voll-fies',
       ).score,
     ).toBe(7)
+  })
+})
+
+describe('legacy entry normalization', () => {
+  it('migrates legacy maluses and hasDivide into bonuses and hasFactor', () => {
+    const normalized = normalizeEntry({
+      playerId: 'p1',
+      busted: false,
+      numberCards: [13, 10],
+      bonuses: [],
+      hasDouble: false,
+      maluses: [4, 2],
+      hasDivide: true,
+      score: 5,
+    })
+
+    expect(normalized).toEqual({
+      playerId: 'p1',
+      busted: false,
+      numberCards: [10, 13],
+      bonuses: [2, 4],
+      hasFactor: true,
+      score: 5,
+    })
+    expect(scoreEntry(normalized, 'voll-fies')).toBe(5)
+  })
+
+  it('migrates legacy hasDouble into hasFactor', () => {
+    const normalized = withScore({
+      playerId: 'p1',
+      busted: false,
+      numberCards: [2, 3],
+      bonuses: [4],
+      hasDouble: true,
+    })
+
+    expect(normalized).toEqual({
+      playerId: 'p1',
+      busted: false,
+      numberCards: [2, 3],
+      bonuses: [4],
+      hasFactor: true,
+      score: 14,
+    })
   })
 })
 

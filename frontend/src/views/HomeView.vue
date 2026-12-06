@@ -42,11 +42,15 @@ const cards = computed(() =>
       v-for="card in cards"
       :key="card.game.id"
       class="sheet game-card"
+      :class="{ 'voll-fies-card': card.isVollFies }"
       :to="`/games/${card.game.id}`"
     >
+      <div v-if="card.isVollFies" class="game-card-fies-strip">
+        <span class="game-card-fies-banner">VOLL FIES!</span>
+        <span class="game-card-fies-sub">Jetzt erst recht</span>
+      </div>
       <h2 class="player-name">
         {{ card.game.tableName || 'Flip 7' }}
-        <span v-if="card.isVollFies" class="mode-badge">Voll fies</span>
       </h2>
       <p class="muted">{{ card.names }}</p>
       <p :class="{ 'game-card-winner': card.winner }">
