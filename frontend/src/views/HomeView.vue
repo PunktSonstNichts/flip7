@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import Wordmark from '../components/Wordmark.vue'
-import { playerTotals, winnersFor } from '../lib/scoring'
+import { gameModeOf, playerTotals, winnersFor } from '../lib/scoring'
 import { useGameStore } from '../stores/game'
 
 const store = useGameStore()
@@ -17,6 +17,7 @@ const cards = computed(() =>
     const winner = game.players.find((player) => player.id === winnerId)
     return {
       game,
+      isVollFies: gameModeOf(game) === 'voll-fies',
       names: game.players.map((player) => player.name).join(', '),
       lead: lead ? `${lead.name} ${totals[lead.id] ?? 0}` : 'Noch keine Runde',
       winner: winner ? `${winner.name} gewinnt mit ${totals[winner.id] ?? 0} Punkten` : null,
@@ -43,7 +44,10 @@ const cards = computed(() =>
       class="sheet game-card"
       :to="`/games/${card.game.id}`"
     >
-      <h2 class="player-name">{{ card.game.tableName || 'Flip 7' }}</h2>
+      <h2 class="player-name">
+        {{ card.game.tableName || 'Flip 7' }}
+        <span v-if="card.isVollFies" class="mode-badge">Voll fies</span>
+      </h2>
       <p class="muted">{{ card.names }}</p>
       <p :class="{ 'game-card-winner': card.winner }">
         <template v-if="card.winner">🏆 {{ card.winner }} · {{ card.game.rounds.length }} Runden</template>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { hasFlip7, playerTotals, winnersFor } from '../lib/scoring'
+import { gameModeOf, hasFlip7, playerTotals, winnersFor } from '../lib/scoring'
 import type { Round, RoundEntry } from '../types'
 import { useGameStore } from '../stores/game'
 
@@ -73,6 +73,8 @@ const winningScore = computed(() => {
   const winnerId = winnerIds.value[0]
   return winnerId ? (totals.value[winnerId] ?? 0) : 0
 })
+
+const isVollFies = computed(() => gameModeOf(game.value) === 'voll-fies')
 </script>
 
 <template>
@@ -103,7 +105,10 @@ const winningScore = computed(() => {
     </section>
 
     <section class="sheet scoreboard">
-      <h2 class="player-name">{{ game.tableName || 'Rangliste' }}</h2>
+      <h2 class="player-name">
+        {{ game.tableName || 'Rangliste' }}
+        <span v-if="isVollFies" class="mode-badge">Voll fies</span>
+      </h2>
       <p class="muted">Ziel: {{ game.targetScore }} Punkte</p>
       <div class="scoreboard-table-scroll">
         <table>

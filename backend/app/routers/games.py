@@ -47,6 +47,8 @@ def _replace_normalized(db: Session, game: models.Game, payload: schemas.GamePay
                     number_cards=json.dumps(entry.numberCards),
                     bonuses=json.dumps(entry.bonuses),
                     has_double=entry.hasDouble,
+                    maluses=json.dumps(entry.maluses),
+                    has_divide=entry.hasDivide,
                     computed_score=entry.score,
                 )
             )
@@ -55,6 +57,7 @@ def _replace_normalized(db: Session, game: models.Game, payload: schemas.GamePay
 def _apply_payload(game: models.Game, payload: schemas.GamePayload) -> None:
     game.table_name = payload.tableName
     game.target_score = payload.targetScore
+    game.mode = payload.mode
     game.created_at = _parse_iso(payload.createdAt)
     game.updated_at = _parse_iso(payload.updatedAt)
     game.payload_json = payload.model_dump_json()
@@ -77,6 +80,7 @@ def _summary(game: models.Game) -> schemas.GameSummary:
         id=game.id,
         tableName=game.table_name,
         targetScore=game.target_score,
+        mode=payload.mode,
         players=[player.name for player in payload.players],
         roundCount=len(payload.rounds),
         updatedAt=payload.updatedAt,

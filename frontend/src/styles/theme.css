@@ -27,7 +27,9 @@
   --number-10: #dc1f2d;
   --number-11: #5b8ec8;
   --number-12: #6b5f57;
+  --number-13: #1d5fa7;
   --bonus: #e8941a;
+  --malus: #d92638;
 }
 
 * {
@@ -212,7 +214,8 @@ a {
   margin-bottom: 14px;
 }
 
-.field label {
+.field label,
+.field-label {
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -346,6 +349,37 @@ a.ghost-btn:active {
   box-shadow: 3px 4px 0 var(--red-deep);
 }
 
+.mode-choice {
+  margin: 0;
+}
+
+.mode-choice button.active.mode-regular {
+  background: #b9e8ff;
+  box-shadow: 3px 4px 0 var(--ink);
+}
+
+.mode-choice button.active.mode-fies {
+  background: var(--red);
+  color: white;
+  border-color: var(--red-deep);
+  box-shadow: 3px 4px 0 var(--red-deep);
+}
+
+.mode-badge {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 3px 9px;
+  border: 2px solid var(--red-deep);
+  border-radius: 999px;
+  background: var(--red);
+  color: white;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .section-label {
   margin: 10px 0 8px;
   font-size: 12px;
@@ -409,6 +443,11 @@ a.ghost-btn:active {
 
 .chip.double.selected {
   color: var(--ink);
+}
+
+.chip.malus,
+.chip.divide {
+  --chip: var(--malus);
 }
 
 .score-line {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { DEFAULT_TARGET } from '../types'
+import { DEFAULT_GAME_MODE, DEFAULT_TARGET, type GameMode } from '../types'
 import { useGameStore } from '../stores/game'
 
 const router = useRouter()
@@ -9,6 +9,7 @@ const store = useGameStore()
 
 const tableName = ref('')
 const targetScore = ref(DEFAULT_TARGET)
+const mode = ref<GameMode>(DEFAULT_GAME_MODE)
 const players = ref(['', '', ''])
 
 const canStart = computed(
@@ -36,6 +37,7 @@ function start(): void {
   const game = store.createGame({
     tableName: tableName.value,
     targetScore: Number(targetScore.value) || DEFAULT_TARGET,
+    mode: mode.value,
     playerNames: names,
   })
   void router.push(`/games/${game.id}`)
@@ -52,6 +54,31 @@ function start(): void {
       <div class="field">
         <label for="target">Zielpunktzahl</label>
         <input id="target" v-model.number="targetScore" type="number" min="1" required />
+      </div>
+      <div class="field">
+        <span id="mode-label" class="field-label">Spielmodus</span>
+        <div class="choice mode-choice" role="radiogroup" aria-labelledby="mode-label">
+          <button
+            type="button"
+            class="mode-regular"
+            :class="{ active: mode === 'regular' }"
+            :aria-checked="mode === 'regular'"
+            role="radio"
+            @click="mode = 'regular'"
+          >
+            Regular
+          </button>
+          <button
+            type="button"
+            class="mode-fies"
+            :class="{ active: mode === 'voll-fies' }"
+            :aria-checked="mode === 'voll-fies'"
+            role="radio"
+            @click="mode = 'voll-fies'"
+          >
+            Voll fies
+          </button>
+        </div>
       </div>
       <h3 class="section-label">Spieler</h3>
       <div v-for="(_name, index) in players" :key="index" class="field">

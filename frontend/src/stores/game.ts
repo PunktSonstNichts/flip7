@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { deleteRemoteGame } from '../lib/api'
 import { createId, nowIso } from '../lib/id'
-import { emptyEntry, playerTotals, winnersFor, withScore } from '../lib/scoring'
+import { emptyEntry, gameModeOf, playerTotals, winnersFor, withScore } from '../lib/scoring'
 import {
   flushQueue,
   pushGame,
@@ -20,7 +20,15 @@ import {
   saveGameAccess,
   saveGames,
 } from '../lib/storage'
-import { DEFAULT_TARGET, type DraftRound, type Game, type Player, type RoundEntry } from '../types'
+import {
+  DEFAULT_GAME_MODE,
+  DEFAULT_TARGET,
+  type DraftRound,
+  type Game,
+  type GameMode,
+  type Player,
+  type RoundEntry,
+} from '../types'
 
 function persistGames(games: Record<string, Game>): void {
   saveGames(games)
@@ -103,6 +111,7 @@ export const useGameStore = defineStore('game', () => {
     tableName: string
     targetScore: number
     playerNames: string[]
+    mode?: GameMode
   }): Game {
     const players: Player[] = input.playerNames.map((name) => ({
       id: createId('p'),
@@ -112,6 +121,7 @@ export const useGameStore = defineStore('game', () => {
       id: createId('g'),
       tableName: input.tableName.trim() || null,
       targetScore: input.targetScore || DEFAULT_TARGET,
+      mode: input.mode ?? DEFAULT_GAME_MODE,
       players,
       rounds: [],
       createdAt: nowIso(),
@@ -132,11 +142,15 @@ export const useGameStore = defineStore('game', () => {
   function draftEntriesFor(
     players: Player[],
     source: RoundEntry[] = [],
+    mode: GameMode = DEFAULT_GAME_MODE,
   ): Record<string, RoundEntry> {
     return Object.fromEntries(
       players.map((player) => [
         player.id,
-        withScore(source.find((entry) => entry.playerId === player.id) ?? emptyEntry(player.id)),
+        withScore(
+          source.find((entry) => entry.playerId === player.id) ?? emptyEntry(player.id),
+          mode,
+        ),
       ]),
     )
   }
@@ -153,13 +167,14 @@ export const useGameStore = defineStore('game', () => {
     }
     return writeDraft({
       gameId,
-      entries: draftEntriesFor(game?.players ?? []),
+      entries: draftEntriesFor(game?.players ?? [], [], gameModeOf(game)),
     })
   }
 
   function openRoundDraft(gameId: string, mode: 'new' | 'edit-last'): DraftRound | null {
     const game = games.value[gameId]
     if (!game) return null
+    const gameMode = gameModeOf(game)
 
     if (mode === 'edit-last') {
       const last = game.rounds.at(-1)
@@ -171,7 +186,7 @@ export const useGameStore = defineStore('game', () => {
       return writeDraft({
         gameId,
         editingRoundId: last.id,
-        entries: draftEntriesFor(game.players, last.entries),
+        entries: draftEntriesFor(game.players, last.entries, gameMode),
       })
     }
 
@@ -181,14 +196,15 @@ export const useGameStore = defineStore('game', () => {
     }
     return writeDraft({
       gameId,
-      entries: draftEntriesFor(game.players),
+      entries: draftEntriesFor(game.players, [], gameMode),
     })
   }
 
   function updateDraft(gameId: string, playerId: string, patch: Partial<RoundEntry>): void {
     const draft = ensureDraft(gameId)
     const current = draft.entries[playerId] ?? emptyEntry(playerId)
-    const nextEntry = withScore({ ...current, ...patch, playerId })
+    const gameMode = gameModeOf(games.value[gameId])
+    const nextEntry = withScore({ ...current, ...patch, playerId }, gameMode)
     writeDraft({
       gameId,
       editingRoundId: draft.editingRoundId,
@@ -204,8 +220,9 @@ export const useGameStore = defineStore('game', () => {
     const game = games.value[gameId]
     const draft = drafts.value[gameId]
     if (!game || !draft) return null
+    const gameMode = gameModeOf(game)
     const entries = game.players.map((player) =>
-      withScore(draft.entries[player.id] ?? emptyEntry(player.id)),
+      withScore(draft.entries[player.id] ?? emptyEntry(player.id), gameMode),
     )
     const editingIndex = draft.editingRoundId
       ? game.rounds.findIndex((round) => round.id === draft.editingRoundId)

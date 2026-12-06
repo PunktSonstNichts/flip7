@@ -166,3 +166,44 @@ describe('game access', () => {
     expect(memory.access).toEqual([game.id])
   })
 })
+
+describe('voll-fies game mode', () => {
+  beforeEach(() => {
+    memory.games = {}
+    memory.drafts = {}
+    memory.deleted = []
+    memory.access = []
+    setActivePinia(createPinia())
+  })
+
+  it('defaults new games to regular and scores voll-fies rounds with card 13, maluses, and divide-by-2', () => {
+    const store = useGameStore()
+    const regularGame = startGame()
+    expect(regularGame.mode).toBe('regular')
+
+    const fiesGame = store.createGame({
+      tableName: 'Fies',
+      targetScore: 200,
+      mode: 'voll-fies',
+      playerNames: ['Ada', 'Ben'],
+    })
+    const [ada, ben] = fiesGame.players
+
+    expect(fiesGame.mode).toBe('voll-fies')
+
+    store.openRoundDraft(fiesGame.id, 'new')
+    store.updateDraft(fiesGame.id, ada.id, {
+      numberCards: [13, 4],
+      hasDivide: true, // floor(17 / 2) = 8
+      maluses: [2], // 8 - 2 = 6
+    })
+    store.updateDraft(fiesGame.id, ben.id, {
+      numberCards: [2],
+      maluses: [10], // clamped to 0
+    })
+
+    const saved = store.saveRound(fiesGame.id)
+    expect(saved?.rounds[0].entries.find((e) => e.playerId === ada.id)?.score).toBe(6)
+    expect(saved?.rounds[0].entries.find((e) => e.playerId === ben.id)?.score).toBe(0)
+  })
+})

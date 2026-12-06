@@ -3,7 +3,7 @@ defineProps<{
   label: string
   selected: boolean
   disabled?: boolean
-  variant?: 'bonus' | 'double'
+  variant?: 'bonus' | 'double' | 'malus' | 'divide'
 }>()
 
 const emit = defineEmits<{ toggle: [] }>()
@@ -13,7 +13,7 @@ const emit = defineEmits<{ toggle: [] }>()
   <button
     type="button"
     class="chip"
-    :class="[variant === 'double' ? 'double' : 'bonus', { selected }]"
+    :class="[variant ?? 'bonus', { selected }]"
     :disabled="disabled"
     :aria-pressed="selected"
     @click="emit('toggle')"

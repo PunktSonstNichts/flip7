@@ -13,6 +13,7 @@ const NUMBER_WORDS: Record<number, string> = {
   10: 'Zehn',
   11: 'Elf',
   12: 'Zwölf',
+  13: 'Dreizehn',
 }
 
 const LIGHT_NUMBERS = new Set([2, 4, 8, 9])

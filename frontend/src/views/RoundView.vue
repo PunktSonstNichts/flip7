@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PlayerRoundCard from '../components/PlayerRoundCard.vue'
 import RoundSummary from '../components/RoundSummary.vue'
-import { emptyEntry, playerTotals, roundProjection, winnersFor } from '../lib/scoring'
+import { emptyEntry, gameModeOf, playerTotals, roundProjection, winnersFor } from '../lib/scoring'
 import { useGameStore } from '../stores/game'
 import type { RoundEntry } from '../types'
 
@@ -169,6 +169,7 @@ function save(): void {
         :key="activePlayer.id"
         :player="activePlayer"
         :entry="draft.entries[activePlayer.id] ?? emptyEntry(activePlayer.id)"
+        :mode="gameModeOf(game)"
         @update="(patch: Partial<RoundEntry>) => store.updateDraft(game.id, activePlayer!.id, patch)"
         @reset="store.resetDraftPlayer(game.id, activePlayer.id)"
       />
